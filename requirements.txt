@@ -1,0 +1,7 @@
+numpy 
+pandas 
+scikit-learn
+dill
+xgboost
+flask
+streamlit

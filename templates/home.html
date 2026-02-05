@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Price Prediction Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: 15px 25px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-tab:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .nav-tab.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .page-content {
+            display: none;
+        }
+
+        .page-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .login {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 35px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login h2:first-child {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        legend {
+            color: #555;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: 500;
+            margin-bottom: 25px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .mb-3 {
+            margin-bottom: 18px;
+        }
+
+        .form-label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 0.95em;
+            transition: all 0.3s ease;
+            background-color: #f9f9f9;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            background-color: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-control::placeholder {
+            color: #aaa;
+        }
+
+        /* Company Selection */
+        .company-selector {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.3);
+        }
+
+        .company-selector label {
+            display: block;
+            color: white;
+            font-weight: 700;
+            margin-bottom: 12px;
+            font-size: 1.1em;
+            text-align: center;
+        }
+
+        .company-selector select {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            background: white;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .company-selector select:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.5);
+        }
+
+        .selected-company-info {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.05em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .prediction-result {
+            margin-top: 25px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.15em;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.3);
+            word-wrap: break-word;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            animation: slideIn 0.5s ease-out 0.1s both;
+        }
+
+        .chart-header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .chart-header h2 {
+            color: #667eea;
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .chart-header p {
+            color: #777;
+            font-size: 0.95em;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            height: 380px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            animation: slideIn 0.5s ease-out 0.2s both;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        .stat-card h3 {
+            color: #667eea;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card .value {
+            color: #333;
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .change {
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .change.positive {
+            color: #22c55e;
+        }
+
+        .change.negative {
+            color: #ef4444;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        /* Company Comparison Page */
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .company-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .company-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+        }
+
+        .company-card h3 {
+            color: #667eea;
+            font-size: 1.4em;
+            font-weight: 700;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .company-card .company-stats {
+            display: grid;
+            gap: 10px;
+        }
+
+        .company-stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+
+        .company-stat-row .label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .company-stat-row .value {
+            font-weight: 700;
+            color: #333;
+        }
+
+        /* History Page */
+        .history-table {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow-x: auto;
+        }
+
+        .history-table h2 {
+            color: #667eea;
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.9em;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            color: #333;
+        }
+
+        tr:hover {
+            background: #f9f9f9;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-tabs {
+                flex-direction: column;
+            }
+        }
+
+        .loading-indicator {
+            display: none;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .loading-indicator.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📈 Stock Price Prediction Dashboard</h1>
+            <p>Real-time Analysis & Prediction System</p>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showPage('prediction')">🎯 Prediction</button>
+            <button class="nav-tab" onclick="showPage('comparison')">📊 Compare Companies</button>
+            <button class="nav-tab" onclick="showPage('history')">📜 History</button>
+        </div>
+
+        <!-- Prediction Page -->
+        <div id="prediction-page" class="page-content active">
+            <!-- Main Grid -->
+            <div class="main-grid">
+                <!-- Prediction Form -->
+                <div class="login">
+                    <h2>📊 Input Data</h2>
+
+                    <!-- Company Selector -->
+                    <div class="company-selector">
+                        <label for="companySelect">🏢 Select Company</label>
+                        <select id="companySelect" name="company" required onchange="updateCompanyInfo()">
+                            <option value="">-- Choose a Company --</option>
+                            <option value="AAPL">Apple Inc. (AAPL)</option>
+                            <option value="GOOGL">Alphabet Inc. (GOOGL)</option>
+                            <option value="MSFT">Microsoft Corp. (MSFT)</option>
+                            <option value="AMZN">Amazon.com Inc. (AMZN)</option>
+                            <option value="TSLA">Tesla Inc. (TSLA)</option>
+                            <option value="META">Meta Platforms (META)</option>
+                            <option value="NVDA">NVIDIA Corp. (NVDA)</option>
+                            <option value="JPM">JPMorgan Chase (JPM)</option>
+                            <option value="V">Visa Inc. (V)</option>
+                            <option value="WMT">Walmart Inc. (WMT)</option>
+                        </select>
+                        <div class="selected-company-info" id="companyInfo" style="display: none;">
+                            <span id="companyName"></span> | <span id="companySector"></span>
+                        </div>
+                    </div>
+
+                    <form action="{{ url_for('predict_datapoint')}}" method="post" id="predictionForm">
+                        <legend>Enter Stock Market Values</legend>
+
+                        <!-- Hidden field for company -->
+                        <input type="hidden" name="company" id="selectedCompany">
+
+                        <div class="form-grid">
+                            <!-- Opening Value -->
+                            <div class="mb-3">
+                                <label class="form-label">💰 Opening Values</label>
+                                <input class="form-control" type="number" step="any" name="Openning_Values"
+                                    id="openingValue" placeholder="Enter Opening Value" required>
+                            </div>
+
+                            <!-- Highest Value -->
+                            <div class="mb-3">
+                                <label class="form-label">📈 Highest Values</label>
+                                <input class="form-control" type="number" step="any" name="Highest_Values"
+                                    id="highestValue" placeholder="Enter Highest Value" required>
+                            </div>
+
+                            <!-- Lowest Value -->
+                            <div class="mb-3">
+                                <label class="form-label">📉 Lowest Values</label>
+                                <input class="form-control" type="number" step="any" name="Lowest_Values"
+                                    id="lowestValue" placeholder="Enter Lowest Value" required>
+                            </div>
+
+                            <!-- Closing Value -->
+                            <div class="mb-3">
+                                <label class="form-label">🔒 Closing Values</label>
+                                <input class="form-control" type="number" step="any" name="Closing_Values"
+                                    id="closingValue" placeholder="Enter Closing Value" required>
+                            </div>
+
+                            <!-- Volume -->
+                            <div class="mb-3">
+                                <label class="form-label">📊 Volume of Stocks</label>
+                                <input class="form-control" type="number" name="Volume_of_Stocks"
+                                    id="volumeValue" placeholder="Enter Volume" required>
+                            </div>
+
+                            <!-- Dividend Amount -->
+                            <div class="mb-3">
+                                <label class="form-label">💵 Dividend Amount</label>
+                                <input class="form-control" type="number" step="any" name="Divident_Amount"
+                                    id="dividendValue" placeholder="Enter Dividend Amount" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <input class="btn btn-primary" type="submit" value="Predict Adjusted Closing Values" />
+                        </div>
+                    </form>
+
+                    <div class="loading-indicator" id="loadingIndicator">
+                        <div class="spinner"></div>
+                        <p>Analyzing data...</p>
+                    </div>
+
+                    {% if results %}
+                    <div class="prediction-result">
+                        THE PREDICTION IS: {{results}}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Stock Chart -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h2>📊 Stock Price Trend</h2>
+                        <p id="chartCompanyName">Real-time market visualization</p>
+                    </div>
+                    <div class="canvas-wrapper">
+                        <canvas id="stockChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>📈 Market Cap</h3>
+                    <div class="value" id="marketCap">$2.5T</div>
+                    <div class="change positive">↑ 2.3%</div>
+                </div>
+
+                <div class="stat-card">
+                    <h3>📊 Trading Volume</h3>
+                    <div class="value" id="tradingVolume">125M</div>
+                    <div class="change positive">↑ 5.7%</div>
+                </div>
+
+                <div class="stat-card">
+                    <h3>💰 Avg Price</h3>
+                    <div class="value" id="avgPrice">$342.50</div>
+                    <div class="change negative">↓ 1.2%</div>
+                </div>
+
+                <div class="stat-card">
+                    <h3>📉 Volatility</h3>
+                    <div class="value" id="volatility">18.5%</div>
+                    <div class="change positive">↑ 0.8%</div>
+                </div>
+
+                <div class="stat-card">
+                    <h3>🎯 52-Week High</h3>
+                    <div class="value" id="weekHigh">$385.20</div>
+                    <div class="change positive">New High</div>
+                </div>
+
+                <div class="stat-card">
+                    <h3>📍 52-Week Low</h3>
+                    <div class="value" id="weekLow">$245.80</div>
+                    <div class="change negative">-28.3%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comparison Page -->
+        <div id="comparison-page" class="page-content">
+            <div class="comparison-grid">
+                <div class="company-card">
+                    <h3>🍎 Apple Inc.</h3>
+                    <div class="company-stats">
+                        <div class="company-stat-row">
+                            <span class="label">Current Price:</span>
+                            <span class="value">$178.45</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">Market Cap:</span>
+                            <span class="value">$2.8T</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">P/E Ratio:</span>
+                            <span class="value">29.5</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">52W High:</span>
+                            <span class="value">$199.62</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="company-card">
+                    <h3>🔍 Alphabet Inc.</h3>
+                    <div class="company-stats">
+                        <div class="company-stat-row">
+                            <span class="label">Current Price:</span>
+                            <span class="value">$142.30</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">Market Cap:</span>
+                            <span class="value">$1.8T</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">P/E Ratio:</span>
+                            <span class="value">26.8</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">52W High:</span>
+                            <span class="value">$153.78</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="company-card">
+                    <h3>💻 Microsoft Corp.</h3>
+                    <div class="company-stats">
+                        <div class="company-stat-row">
+                            <span class="label">Current Price:</span>
+                            <span class="value">$378.90</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">Market Cap:</span>
+                            <span class="value">$2.9T</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">P/E Ratio:</span>
+                            <span class="value">35.2</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">52W High:</span>
+                            <span class="value">$384.50</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="company-card">
+                    <h3>🚗 Tesla Inc.</h3>
+                    <div class="company-stats">
+                        <div class="company-stat-row">
+                            <span class="label">Current Price:</span>
+                            <span class="value">$248.50</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">Market Cap:</span>
+                            <span class="value">$789B</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">P/E Ratio:</span>
+                            <span class="value">78.5</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">52W High:</span>
+                            <span class="value">$299.29</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="company-card">
+                    <h3>🎮 NVIDIA Corp.</h3>
+                    <div class="company-stats">
+                        <div class="company-stat-row">
+                            <span class="label">Current Price:</span>
+                            <span class="value">$495.75</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">Market Cap:</span>
+                            <span class="value">$1.2T</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">P/E Ratio:</span>
+                            <span class="value">62.3</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">52W High:</span>
+                            <span class="value">$502.66</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="company-card">
+                    <h3>📘 Meta Platforms</h3>
+                    <div class="company-stats">
+                        <div class="company-stat-row">
+                            <span class="label">Current Price:</span>
+                            <span class="value">$358.20</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">Market Cap:</span>
+                            <span class="value">$925B</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">P/E Ratio:</span>
+                            <span class="value">28.9</span>
+                        </div>
+                        <div class="company-stat-row">
+                            <span class="label">52W High:</span>
+                            <span class="value">$384.33</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Page -->
+        <div id="history-page" class="page-content">
+            <div class="history-table">
+                <h2>📜 Prediction History</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Company</th>
+                            <th>Opening</th>
+                            <th>Highest</th>
+                            <th>Lowest</th>
+                            <th>Closing</th>
+                            <th>Predicted Value</th>
+                            <th>Accuracy</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Feb 05, 2026</td>
+                            <td>Apple Inc.</td>
+                            <td>$175.50</td>
+                            <td>$180.25</td>
+                            <td>$174.80</td>
+                            <td>$178.45</td>
+                            <td>$179.20</td>
+                            <td style="color: #22c55e; font-weight: 600;">98.5%</td>
+                        </tr>
+                        <tr>
+                            <td>Feb 04, 2026</td>
+                            <td>Microsoft</td>
+                            <td>$375.20</td>
+                            <td>$379.50</td>
+                            <td>$374.10</td>
+                            <td>$377.80</td>
+                            <td>$378.90</td>
+                            <td style="color: #22c55e; font-weight: 600;">97.2%</td>
+                        </tr>
+                        <tr>
+                            <td>Feb 03, 2026</td>
+                            <td>Tesla</td>
+                            <td>$245.60</td>
+                            <td>$252.30</td>
+                            <td>$244.20</td>
+                            <td>$248.50</td>
+                            <td>$250.10</td>
+                            <td style="color: #22c55e; font-weight: 600;">96.8%</td>
+                        </tr>
+                        <tr>
+                            <td>Feb 02, 2026</td>
+                            <td>NVIDIA</td>
+                            <td>$492.80</td>
+                            <td>$498.50</td>
+                            <td>$490.30</td>
+                            <td>$495.75</td>
+                            <td>$496.20</td>
+                            <td style="color: #22c55e; font-weight: 600;">99.1%</td>
+                        </tr>
+                        <tr>
+                            <td>Feb 01, 2026</td>
+                            <td>Alphabet</td>
+                            <td>$140.50</td>
+                            <td>$143.80</td>
+                            <td>$139.90</td>
+                            <td>$142.30</td>
+                            <td>$141.85</td>
+                            <td style="color: #22c55e; font-weight: 600;">97.9%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Company data with statistics
+        const companyData = {
+            'AAPL': { 
+                name: 'Apple Inc.', 
+                sector: 'Technology', 
+                symbol: '🍎',
+                marketCap: '$2.8T',
+                marketCapChange: '+2.3%',
+                marketCapPositive: true,
+                tradingVolume: '87.5M',
+                volumeChange: '+3.2%',
+                volumePositive: true,
+                avgPrice: '$178.45',
+                priceChange: '+1.5%',
+                pricePositive: true,
+                volatility: '15.2%',
+                volatilityChange: '+0.5%',
+                volatilityPositive: true,
+                weekHigh: '$199.62',
+                weekLow: '$164.08'
+            },
+            'GOOGL': { 
+                name: 'Alphabet Inc.', 
+                sector: 'Technology', 
+                symbol: '🔍',
+                marketCap: '$1.8T',
+                marketCapChange: '+1.8%',
+                marketCapPositive: true,
+                tradingVolume: '52.3M',
+                volumeChange: '+4.1%',
+                volumePositive: true,
+                avgPrice: '$142.30',
+                priceChange: '-0.8%',
+                pricePositive: false,
+                volatility: '16.8%',
+                volatilityChange: '+1.2%',
+                volatilityPositive: true,
+                weekHigh: '$153.78',
+                weekLow: '$121.46'
+            },
+            'MSFT': { 
+                name: 'Microsoft Corp.', 
+                sector: 'Technology', 
+                symbol: '💻',
+                marketCap: '$2.9T',
+                marketCapChange: '+3.1%',
+                marketCapPositive: true,
+                tradingVolume: '65.8M',
+                volumeChange: '+2.7%',
+                volumePositive: true,
+                avgPrice: '$378.90',
+                priceChange: '+2.3%',
+                pricePositive: true,
+                volatility: '14.5%',
+                volatilityChange: '+0.3%',
+                volatilityPositive: true,
+                weekHigh: '$384.50',
+                weekLow: '$309.45'
+            },
+            'AMZN': { 
+                name: 'Amazon.com Inc.', 
+                sector: 'E-commerce', 
+                symbol: '📦',
+                marketCap: '$1.6T',
+                marketCapChange: '+1.2%',
+                marketCapPositive: true,
+                tradingVolume: '78.9M',
+                volumeChange: '+5.3%',
+                volumePositive: true,
+                avgPrice: '$155.20',
+                priceChange: '+0.9%',
+                pricePositive: true,
+                volatility: '18.3%',
+                volatilityChange: '+1.8%',
+                volatilityPositive: true,
+                weekHigh: '$168.54',
+                weekLow: '$118.35'
+            },
+            'TSLA': { 
+                name: 'Tesla Inc.', 
+                sector: 'Automotive', 
+                symbol: '🚗',
+                marketCap: '$789B',
+                marketCapChange: '+4.5%',
+                marketCapPositive: true,
+                tradingVolume: '145.2M',
+                volumeChange: '+8.9%',
+                volumePositive: true,
+                avgPrice: '$248.50',
+                priceChange: '+3.7%',
+                pricePositive: true,
+                volatility: '28.9%',
+                volatilityChange: '+2.4%',
+                volatilityPositive: true,
+                weekHigh: '$299.29',
+                weekLow: '$138.80'
+            },
+            'META': { 
+                name: 'Meta Platforms', 
+                sector: 'Social Media', 
+                symbol: '📘',
+                marketCap: '$925B',
+                marketCapChange: '+2.8%',
+                marketCapPositive: true,
+                tradingVolume: '42.7M',
+                volumeChange: '+1.9%',
+                volumePositive: true,
+                avgPrice: '$358.20',
+                priceChange: '+1.6%',
+                pricePositive: true,
+                volatility: '22.4%',
+                volatilityChange: '+1.1%',
+                volatilityPositive: true,
+                weekHigh: '$384.33',
+                weekLow: '$224.26'
+            },
+            'NVDA': { 
+                name: 'NVIDIA Corp.', 
+                sector: 'Technology', 
+                symbol: '🎮',
+                marketCap: '$1.2T',
+                marketCapChange: '+5.6%',
+                marketCapPositive: true,
+                tradingVolume: '98.4M',
+                volumeChange: '+12.3%',
+                volumePositive: true,
+                avgPrice: '$495.75',
+                priceChange: '+4.8%',
+                pricePositive: true,
+                volatility: '31.5%',
+                volatilityChange: '+3.2%',
+                volatilityPositive: true,
+                weekHigh: '$502.66',
+                weekLow: '$198.88'
+            },
+            'JPM': { 
+                name: 'JPMorgan Chase', 
+                sector: 'Banking', 
+                symbol: '🏦',
+                marketCap: '$485B',
+                marketCapChange: '+1.4%',
+                marketCapPositive: true,
+                tradingVolume: '28.5M',
+                volumeChange: '+2.1%',
+                volumePositive: true,
+                avgPrice: '$168.90',
+                priceChange: '+0.7%',
+                pricePositive: true,
+                volatility: '12.8%',
+                volatilityChange: '+0.4%',
+                volatilityPositive: true,
+                weekHigh: '$172.45',
+                weekLow: '$135.19'
+            },
+            'V': { 
+                name: 'Visa Inc.', 
+                sector: 'Financial Services', 
+                symbol: '💳',
+                marketCap: '$542B',
+                marketCapChange: '+1.9%',
+                marketCapPositive: true,
+                tradingVolume: '18.3M',
+                volumeChange: '+1.5%',
+                volumePositive: true,
+                avgPrice: '$258.35',
+                priceChange: '+1.1%',
+                pricePositive: true,
+                volatility: '11.2%',
+                volatilityChange: '+0.2%',
+                volatilityPositive: true,
+                weekHigh: '$265.78',
+                weekLow: '$221.37'
+            },
+            'WMT': { 
+                name: 'Walmart Inc.', 
+                sector: 'Retail', 
+                symbol: '🛒',
+                marketCap: '$428B',
+                marketCapChange: '+0.8%',
+                marketCapPositive: true,
+                tradingVolume: '24.6M',
+                volumeChange: '+1.2%',
+                volumePositive: true,
+                avgPrice: '$165.80',
+                priceChange: '+0.5%',
+                pricePositive: true,
+                volatility: '9.8%',
+                volatilityChange: '+0.1%',
+                volatilityPositive: true,
+                weekHigh: '$169.94',
+                weekLow: '$142.53'
+            }
+        };
+
+        // Page navigation
+        function showPage(pageName) {
+            // Hide all pages
+            document.querySelectorAll('.page-content').forEach(page => {
+                page.classList.remove('active');
+            });
+
+            // Remove active class from all tabs
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected page
+            document.getElementById(pageName + '-page').classList.add('active');
+
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        // Update company info when selection changes
+        function updateCompanyInfo() {
+            const select = document.getElementById('companySelect');
+            const selectedValue = select.value;
+            const companyInfo = document.getElementById('companyInfo');
+            const companyName = document.getElementById('companyName');
+            const companySector = document.getElementById('companySector');
+            const chartCompanyName = document.getElementById('chartCompanyName');
+            
+            if (selectedValue && companyData[selectedValue]) {
+                const company = companyData[selectedValue];
+                companyName.textContent = company.symbol + ' ' + company.name;
+                companySector.textContent = company.sector;
+                companyInfo.style.display = 'block';
+                chartCompanyName.textContent = company.name + ' - Real-time market visualization';
+                
+                // Update hidden field
+                document.getElementById('selectedCompany').value = selectedValue;
+                
+                // Update statistics cards with company-specific data
+                updateCompanyStats(company);
+            } else {
+                companyInfo.style.display = 'none';
+                chartCompanyName.textContent = 'Real-time market visualization';
+                
+                // Reset to default stats
+                resetStatsToDefault();
+            }
+        }
+
+        // Update statistics cards with company data
+        function updateCompanyStats(company) {
+            document.getElementById('marketCap').textContent = company.marketCap;
+            const marketCapChange = document.querySelector('.stat-card:nth-child(1) .change');
+            marketCapChange.textContent = '↑ ' + company.marketCapChange;
+            marketCapChange.className = 'change ' + (company.marketCapPositive ? 'positive' : 'negative');
+            
+            document.getElementById('tradingVolume').textContent = company.tradingVolume;
+            const volumeChange = document.querySelector('.stat-card:nth-child(2) .change');
+            volumeChange.textContent = '↑ ' + company.volumeChange;
+            volumeChange.className = 'change ' + (company.volumePositive ? 'positive' : 'negative');
+            
+            document.getElementById('avgPrice').textContent = company.avgPrice;
+            const priceChange = document.querySelector('.stat-card:nth-child(3) .change');
+            priceChange.textContent = (company.pricePositive ? '↑ ' : '↓ ') + company.priceChange;
+            priceChange.className = 'change ' + (company.pricePositive ? 'positive' : 'negative');
+            
+            document.getElementById('volatility').textContent = company.volatility;
+            const volatilityChange = document.querySelector('.stat-card:nth-child(4) .change');
+            volatilityChange.textContent = '↑ ' + company.volatilityChange;
+            volatilityChange.className = 'change ' + (company.volatilityPositive ? 'positive' : 'negative');
+            
+            document.getElementById('weekHigh').textContent = company.weekHigh;
+            document.querySelector('.stat-card:nth-child(5) .change').textContent = 'New High';
+            
+            document.getElementById('weekLow').textContent = company.weekLow;
+            const weekLowPercent = (((parseFloat(company.avgPrice.replace('$', '')) - parseFloat(company.weekLow.replace('$', ''))) / parseFloat(company.weekLow.replace('$', '')) * 100)).toFixed(1);
+            document.querySelector('.stat-card:nth-child(6) .change').textContent = '+' + weekLowPercent + '%';
+        }
+
+        // Reset stats to default values
+        function resetStatsToDefault() {
+            document.getElementById('marketCap').textContent = '$2.5T';
+            document.querySelector('.stat-card:nth-child(1) .change').textContent = '↑ 2.3%';
+            document.querySelector('.stat-card:nth-child(1) .change').className = 'change positive';
+            
+            document.getElementById('tradingVolume').textContent = '125M';
+            document.querySelector('.stat-card:nth-child(2) .change').textContent = '↑ 5.7%';
+            document.querySelector('.stat-card:nth-child(2) .change').className = 'change positive';
+            
+            document.getElementById('avgPrice').textContent = '$342.50';
+            document.querySelector('.stat-card:nth-child(3) .change').textContent = '↓ 1.2%';
+            document.querySelector('.stat-card:nth-child(3) .change').className = 'change negative';
+            
+            document.getElementById('volatility').textContent = '18.5%';
+            document.querySelector('.stat-card:nth-child(4) .change').textContent = '↑ 0.8%';
+            document.querySelector('.stat-card:nth-child(4) .change').className = 'change positive';
+            
+            document.getElementById('weekHigh').textContent = '$385.20';
+            document.querySelector('.stat-card:nth-child(5) .change').textContent = 'New High';
+            
+            document.getElementById('weekLow').textContent = '$245.80';
+            document.querySelector('.stat-card:nth-child(6) .change').textContent = '-28.3%';
+        }
+
+        // Sample stock data
+        const generateStockData = () => {
+            const labels = [];
+            const data = [];
+            const basePrice = 320;
+            
+            for (let i = 30; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                labels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+                
+                const variance = (Math.random() - 0.5) * 20;
+                const trend = (30 - i) * 0.5;
+                data.push(basePrice + trend + variance);
+            }
+            
+            return { labels, data };
+        };
+
+        const stockData = generateStockData();
+
+        // Create gradient for chart
+        const ctx = document.getElementById('stockChart').getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(102, 126, 234, 0.4)');
+        gradient.addColorStop(1, 'rgba(102, 126, 234, 0.01)');
+
+        // Initialize Chart
+        const stockChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: stockData.labels,
+                datasets: [{
+                    label: 'Stock Price ($)',
+                    data: stockData.data,
+                    borderColor: '#667eea',
+                    backgroundColor: gradient,
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHoverRadius: 6,
+                    pointHoverBackgroundColor: '#667eea',
+                    pointHoverBorderColor: '#fff',
+                    pointHoverBorderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            font: {
+                                size: 14,
+                                weight: '600'
+                            },
+                            color: '#333',
+                            usePointStyle: true,
+                            padding: 15
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        titleFont: {
+                            size: 14,
+                            weight: '600'
+                        },
+                        bodyFont: {
+                            size: 13
+                        },
+                        displayColors: false,
+                        callbacks: {
+                            label: function(context) {
+                                return '$' + context.parsed.y.toFixed(2);
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            font: {
+                                size: 11
+                            },
+                            color: '#666'
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            font: {
+                                size: 11
+                            },
+                            color: '#666',
+                            callback: function(value) {
+                                return '$' + value.toFixed(0);
+                            }
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                }
+            }
+        });
+
+        // Update chart when form values change
+        const formInputs = document.querySelectorAll('.form-control');
+        formInputs.forEach(input => {
+            input.addEventListener('input', function() {
+                updateChartWithFormData();
+            });
+        });
+
+        function updateChartWithFormData() {
+            const opening = parseFloat(document.getElementById('openingValue').value) || 0;
+            const highest = parseFloat(document.getElementById('highestValue').value) || 0;
+            const lowest = parseFloat(document.getElementById('lowestValue').value) || 0;
+            const closing = parseFloat(document.getElementById('closingValue').value) || 0;
+
+            if (opening > 0 && highest > 0 && lowest > 0 && closing > 0) {
+                // Add the new data point to the chart
+                const newData = [...stockData.data];
+                newData.push(closing);
+                newData.shift();
+
+                const newLabels = [...stockData.labels];
+                newLabels.push('Today');
+                newLabels.shift();
+
+                stockChart.data.labels = newLabels;
+                stockChart.data.datasets[0].data = newData;
+                stockChart.update();
+
+                // Update stats
+                updateStats(opening, highest, lowest, closing);
+            }
+        }
+
+        function updateStats(opening, highest, lowest, closing) {
+            const volume = parseFloat(document.getElementById('volumeValue').value) || 0;
+            const avgPrice = (opening + highest + lowest + closing) / 4;
+            const volatility = ((highest - lowest) / avgPrice * 100);
+
+            document.getElementById('avgPrice').textContent = '$' + avgPrice.toFixed(2);
+            if (volume > 0) {
+                document.getElementById('tradingVolume').textContent = (volume / 1000000).toFixed(1) + 'M';
+            }
+            document.getElementById('volatility').textContent = volatility.toFixed(1) + '%';
+            document.getElementById('weekHigh').textContent = '$' + highest.toFixed(2);
+            document.getElementById('weekLow').textContent = '$' + lowest.toFixed(2);
+        }
+
+        // Form submission animation
+        document.getElementById('predictionForm').addEventListener('submit', function(e) {
+            const selectedCompany = document.getElementById('companySelect').value;
+            if (!selectedCompany) {
+                e.preventDefault();
+                alert('Please select a company first!');
+                return;
+            }
+            document.getElementById('loadingIndicator').classList.add('active');
+        });
+
+        // Animate stat cards on load
+        window.addEventListener('load', function() {
+            const statCards = document.querySelectorAll('.stat-card');
+            statCards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    card.style.transition = 'all 0.5s ease';
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 50);
+                }, index * 100);
+            });
+        });
+    </script>
+</body>
+</html>
